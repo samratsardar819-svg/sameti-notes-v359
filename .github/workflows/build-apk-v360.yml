@@ -1,0 +1,50 @@
+name: Build SamEti Notes v360 APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download and extract v360 ZIP
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download v360 --repo "${{ github.repository }}" --pattern "*.zip" --clobber
+          unzip -o "$(ls -1 *.zip | head -n 1)" -x ".github/*"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Prepare SamEti Notes v360 APK
+        run: |
+          mkdir -p release-out
+          cp app/build/outputs/apk/debug/app-debug.apk release-out/SamEti_Notes_v360.apk
+
+      - name: Upload SamEti Notes v360 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SamEti_Notes_v360_APK
+          path: release-out/SamEti_Notes_v360.apk
+          retention-days: 30
